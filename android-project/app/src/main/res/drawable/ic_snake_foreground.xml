@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Nokia 绿屏背景 -->
+    <rect
+        android:x="12"
+        android:y="12"
+        android:width="84"
+        android:height="84"
+        android:rx="4"
+        android:fillColor="#9bbc0f" />
+
+    <!-- 蛇身 -->
+    <path
+        android:pathData="M30,54 L42,54 L42,42 L54,42 L54,54 L66,54"
+        android:strokeWidth="6"
+        android:strokeColor="#1a3a1a"
+        android:fillColor="@android:color/transparent"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 食物点 -->
+    <circle
+        android:cx="70"
+        android:cy="34"
+        android:radius="4"
+        android:fillColor="#1a4a1a" />
+</vector>

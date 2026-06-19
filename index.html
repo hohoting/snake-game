@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>贪吃蛇 - 下载</title>
+<style>
+  body {
+    font-family: -apple-system, sans-serif;
+    background: #1a1a2e;
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+  }
+  .card {
+    background: #2c2c3a;
+    border-radius: 20px;
+    padding: 30px;
+    text-align: center;
+    max-width: 400px;
+  }
+  h1 { margin: 0 0 8px; font-size: 28px; }
+  .sub { color: #888; margin: 0 0 24px; font-size: 14px; }
+  .qr-box {
+    background: #fff;
+    border-radius: 12px;
+    padding: 12px;
+    display: inline-block;
+    margin-bottom: 20px;
+  }
+  .qr-box img { display: block; width: 200px; height: 200px; }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 8px 0;
+    text-decoration: none;
+    box-sizing: border-box;
+    color: #fff;
+  }
+  .btn-play {
+    background: #9bbc0f;
+    color: #1a1a2e;
+  }
+  .btn-download {
+    background: #3a3a4a;
+  }
+  .tip {
+    color: #666;
+    font-size: 12px;
+    margin-top: 16px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🐍 贪吃蛇</h1>
+  <p class="sub">Nokia 经典复刻版</p>
+
+  <div class="qr-box">
+    <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=http%3A%2F%2F192.168.0.102%3A8080%2Fgame.html" alt="QR Code">
+  </div>
+
+  <p style="color:#aaa;font-size:14px;">📱 手机扫码直接玩</p>
+
+  <a class="btn btn-play" href="/game.html">🎮 打开游戏</a>
+  <a class="btn btn-download" href="/game.html" download="snake.html">📥 下载到手机</a>
+
+  <div class="tip">
+    <strong>下载后怎么用？</strong><br>
+    Chrome 打开 → 菜单 → 添加到主屏幕<br>
+    就能像 App 一样离线玩 ✨
+  </div>
+</div>
+</body>
+</html>

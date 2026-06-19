@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a1a2e">
+<link rel="manifest" href="/manifest.json">
+<title>贪吃蛇 - Nokia 经典版</title>
+<style>
+  :root {
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  body {
+    background: #1a1a2e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Courier New', monospace;
+    touch-action: manipulation;
+  }
+
+  /* 诺基亚手机外壳 */
+  .phone {
+    width: 100vw;
+    height: 100dvh;
+    background: linear-gradient(180deg, #2c2c3a 0%, #1e1e2e 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    position: relative;
+  }
+
+  /* 顶部听筒 — 隐藏省空间 */
+  .speaker {
+    display: none;
+  }
+
+  /* 屏幕边框 */
+  .screen-bezel {
+    background: #0a0a0a;
+    border-radius: 6px;
+    padding: 4px;
+    width: 100%;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* 绿屏（Nokia经典） */
+  .screen {
+    background: #9bbc0f;
+    border-radius: 3px;
+    flex: 1 1 auto;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* 屏幕像素网格覆盖 */
+  .screen::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.03) 2px,
+        rgba(0,0,0,0.03) 4px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.03) 2px,
+        rgba(0,0,0,0.03) 4px
+      );
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  /* 顶部信息栏 */
+  .info-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 6px;
+    font-size: 10px;
+    font-weight: bold;
+    color: #306230;
+    z-index: 1;
+    flex-shrink: 0;
+  }
+
+  /* 画布区域 */
+  .canvas-wrapper {
+    flex: 1 1 auto;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    padding: 2px;
+    min-height: 0;
+  }
+
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* 游戏结束覆盖层 */
+  .game-over-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(155, 188, 15, 0.85);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .game-over-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .game-over-overlay .title {
+    font-size: 28px;
+    font-weight: bold;
+    color: #306230;
+    margin-bottom: 8px;
+    letter-spacing: 4px;
+  }
+  .game-over-overlay .score-text {
+    font-size: 16px;
+    color: #306230;
+    margin-bottom: 16px;
+  }
+  .game-over-overlay .restart-btn {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 10px 30px;
+    background: #306230;
+    color: #9bbc0f;
+    border: 2px solid #306230;
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    font-weight: bold;
+  }
+
+  /* Logo 区 */
+  .brand {
+    font-size: 10px;
+    color: #306230;
+    text-align: center;
+    padding: 4px 0;
+    z-index: 1;
+    flex-shrink: 0;
+    letter-spacing: 2px;
+    font-weight: bold;
+  }
+
+  /* 方向键 (D-pad) — 缩小到80% */
+  .dpad {
+    flex-shrink: 0;
+    margin-top: 4px;
+    display: grid;
+    grid-template-columns: 112px 112px 112px;
+    grid-template-rows: 112px 112px 112px;
+    gap: 4px;
+  }
+
+  .dpad .center {
+    background: #2c2c3a;
+    border-radius: 50%;
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .dpad .center::after {
+    content: '';
+    width: 18px;
+    height: 18px;
+    background: #3a3a4a;
+    border-radius: 50%;
+  }
+
+  .dpad button {
+    border: none;
+    background: linear-gradient(180deg, #3a3a4a 0%, #2a2a3a 100%);
+    color: #888;
+    font-size: 28px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.1s;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .dpad button:active {
+    background: linear-gradient(180deg, #5a5a6a 0%, #4a4a5a 100%);
+    color: #fff;
+  }
+
+  .dpad .up    { grid-column: 2; grid-row: 1; }
+  .dpad .left  { grid-column: 1; grid-row: 2; }
+  .dpad .right { grid-column: 3; grid-row: 2; }
+  .dpad .down  { grid-column: 2; grid-row: 3; }
+
+  /* 底部按钮 — 暂停左下角，新局右下角 */
+  .action-buttons {
+    width: 100%;
+    flex-shrink: 0;
+    margin-top: 4px;
+    padding-bottom: 2px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .action-buttons button {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(180deg, #3a3a4a 0%, #2a2a3a 100%);
+    color: #aaa;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: background 0.1s;
+  }
+  .action-buttons button:active {
+    background: linear-gradient(180deg, #5a5a6a 0%, #4a4a5a 100%);
+    color: #fff;
+  }
+
+  /* 响应式 — 小屏手机 */
+  @media (max-width: 380px) {
+    .dpad {
+      grid-template-columns: 96px 96px 96px;
+      grid-template-rows: 96px 96px 96px;
+      gap: 3px;
+    }
+    .dpad button { font-size: 24px; border-radius: 8px; }
+    .action-buttons button { width: 38px; height: 38px; font-size: 10px; }
+  }
+
+  /* 响应式 — 高屏手机 */
+  @media (min-height: 800px) {
+    .dpad {
+      grid-template-columns: 120px 120px 120px;
+      grid-template-rows: 120px 120px 120px;
+      gap: 5px;
+    }
+    .dpad button { font-size: 32px; }
+    .action-buttons { margin-top: 6px; }
+    .action-buttons button { width: 48px; height: 48px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <!-- 听筒 -->
+  <div class="speaker"></div>
+
+  <!-- 屏幕 -->
+  <div class="screen-bezel">
+    <div class="screen" id="gameScreen">
+
+      <!-- 顶部信息栏 -->
+      <div class="info-bar">
+        <span id="scoreDisplay">分数:0</span>
+        <span id="highScoreDisplay">最高:0</span>
+      </div>
+
+      <!-- 画布 -->
+      <div class="canvas-wrapper">
+        <canvas id="gameCanvas"></canvas>
+        <!-- 游戏结束覆盖 -->
+        <div class="game-over-overlay" id="gameOverOverlay">
+          <div class="title">游戏结束</div>
+          <div class="score-text" id="finalScore">得分: 0</div>
+          <button class="restart-btn" id="restartBtn">重新开始</button>
+        </div>
+      </div>
+
+      <!-- Nokia logo -->
+      <div class="brand">NOKIA</div>
+    </div>
+  </div>
+
+  <!-- 方向键 -->
+  <div class="dpad">
+    <button class="up" id="btnUp">▲</button>
+    <button class="left" id="btnLeft">◀</button>
+    <div class="center"></div>
+    <button class="right" id="btnRight">▶</button>
+    <button class="down" id="btnDown">▼</button>
+  </div>
+
+  <!-- 功能键 -->
+  <div class="action-buttons">
+    <button id="btnPause">暂停</button>
+    <button id="btnNew">新局</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ── DOM 元素 ──
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const scoreDisplay = document.getElementById('scoreDisplay');
+  const highScoreDisplay = document.getElementById('highScoreDisplay');
+  const gameOverOverlay = document.getElementById('gameOverOverlay');
+  const finalScoreEl = document.getElementById('finalScore');
+
+  // ── 游戏配置 ──
+  const GRID_ROWS = 20;          // 固定20行
+  let GRID_COLS = 20;            // 列数根据canvas宽度动态计算
+  let cellSize;                  // 根据canvas大小动态计算
+  const BASE_INTERVAL = 200;     // 基础速度(ms)
+  const SPEED_STEP = 5;          // 每吃一个食物加速(ms)
+  const MIN_INTERVAL = 60;       // 最快速度
+
+  // ── 方向常量 ──
+  const DIR = {
+    UP:    { x:  0, y: -1 },
+    DOWN:  { x:  0, y:  1 },
+    LEFT:  { x: -1, y:  0 },
+    RIGHT: { x:  1, y:  0 },
+  };
+
+  // ── 游戏状态 ──
+  let snake = [];
+  let food = { x: 0, y: 0 };
+  let direction = { ...DIR.RIGHT };
+  let nextDirection = { ...DIR.RIGHT };
+  let score = 0;
+  let highScore = 0;
+  let gameLoop = null;
+  let gameRunning = false;
+  let gamePaused = false;
+  let gameOver = false;
+  let interval = BASE_INTERVAL;
+  let foodEatenCount = 0;
+  let speedMultiplier = 1;        // 长按加速：1=正常，2=双倍
+  let longPressTimer = null;      // 长按计时器
+  let graceTimer = null;          // 容错计时器（0.3秒）
+  let inGrace = false;            // 是否在容错期内
+
+  // ── 音效（简单的振荡器音效） ──
+  let audioCtx = null;
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+  }
+
+  function playBeep(freq, duration, type = 'square') {
+    if (!audioCtx) return;
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime);
+      osc.stop(audioCtx.currentTime + duration);
+    } catch(e) { /* 静默处理 */ }
+  }
+
+  function sfxEat()    { playBeep(800, 0.08); setTimeout(() => playBeep(1200, 0.06), 60); }
+  function sfxTurn()   { playBeep(300, 0.04); }
+  function sfxDie()    { playBeep(150, 0.2, 'sawtooth'); }
+  function sfxStart()  { playBeep(600, 0.06); setTimeout(() => playBeep(900, 0.06), 80); }
+
+  // ── 读取最高分 ──
+  function loadHighScore() {
+    try {
+      const val = localStorage.getItem('snake_nokia_highscore');
+      return val ? parseInt(val, 10) : 0;
+    } catch(e) { return 0; }
+  }
+
+  function saveHighScore(s) {
+    try {
+      localStorage.setItem('snake_nokia_highscore', s.toString());
+    } catch(e) { /* ignore */ }
+  }
+
+  // ── roundRect polyfill（兼容旧浏览器） ──
+  if (!ctx.roundRect) {
+    ctx.roundRect = function(x, y, w, h, r) {
+      if (typeof r === 'number') r = { tl: r, tr: r, br: r, bl: r };
+      ctx.moveTo(x + r.tl, y);
+      ctx.lineTo(x + w - r.tr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r.tr);
+      ctx.lineTo(x + w, y + h - r.br);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r.br, y + h);
+      ctx.lineTo(x + r.bl, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r.bl);
+      ctx.lineTo(x, y + r.tl);
+      ctx.quadraticCurveTo(x, y, x + r.tl, y);
+      ctx.closePath();
+    };
+  }
+
+  // ── 调整Canvas大小 ──
+  function resizeCanvas() {
+    const wrapper = canvas.parentElement;
+    let w = wrapper.clientWidth - 4;
+    let h = wrapper.clientHeight - 4;
+    if (w < 100) w = 300;
+    if (h < 100) h = 300;
+    canvas.width = w;
+    canvas.height = h;
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    // 根据高度算 cellSize，列数撑满宽度
+    cellSize = Math.floor(h / GRID_ROWS);
+    GRID_COLS = Math.floor(w / cellSize);
+  }
+
+  // ── 初始化/重置游戏 ──
+  function initGame() {
+    // 蛇初始位置：中间偏左，长度3
+    const midY = Math.floor(GRID_ROWS / 2);
+    const startX = Math.floor(GRID_COLS / 3);
+    snake = [
+      { x: startX, y: midY },
+      { x: startX - 1, y: midY },
+      { x: startX - 2, y: midY },
+    ];
+    direction = { ...DIR.RIGHT };
+    nextDirection = { ...DIR.RIGHT };
+    score = 0;
+    foodEatenCount = 0;
+    interval = BASE_INTERVAL;
+    gameOver = false;
+    gamePaused = false;
+    gameRunning = false;
+
+    gameOverOverlay.classList.remove('active');
+    spawnFood();
+    updateDisplay();
+    draw();
+  }
+
+  // ── 生成食物（避开蛇身） ──
+  function spawnFood() {
+    const occupied = new Set(snake.map(s => `${s.x},${s.y}`));
+    const available = [];
+    for (let x = 0; x < GRID_COLS; x++) {
+      for (let y = 0; y < GRID_ROWS; y++) {
+        if (!occupied.has(`${x},${y}`)) {
+          available.push({ x, y });
+        }
+      }
+    }
+    if (available.length === 0) {
+      // 赢了！蛇填满了整个屏幕
+      gameWin();
+      return;
+    }
+    food = available[Math.floor(Math.random() * available.length)];
+  }
+
+  function gameWin() {
+    gameOver = true;
+    gameRunning = false;
+    clearInterval(gameLoop);
+    gameLoop = null;
+    gameOverOverlay.querySelector('.title').textContent = '你赢了！';
+    finalScoreEl.textContent = '满分: ' + score;
+    gameOverOverlay.classList.add('active');
+    if (score > highScore) {
+      highScore = score;
+      saveHighScore(highScore);
+    }
+    updateDisplay();
+  }
+
+  // ── 游戏主循环 ──
+  function tick() {
+    if (!gameRunning || gamePaused || inGrace) return;
+
+    // 应用方向
+    direction = { ...nextDirection };
+
+    // 计算新头部
+    const head = snake[0];
+    const newHead = {
+      x: head.x + direction.x,
+      y: head.y + direction.y,
+    };
+
+    // 撞墙检测
+    if (newHead.x < 0 || newHead.x >= GRID_COLS ||
+        newHead.y < 0 || newHead.y >= GRID_ROWS) {
+      enterGrace(newHead);
+      return;
+    }
+
+    // 撞自己检测
+    const willEat = (newHead.x === food.x && newHead.y === food.y);
+    const bodyToCheck = willEat ? snake : snake.slice(0, -1);
+    for (let seg of bodyToCheck) {
+      if (seg.x === newHead.x && seg.y === newHead.y) {
+        enterGrace(newHead);
+        return;
+      }
+    }
+
+    // 正常移动蛇
+    moveSnake(newHead, willEat);
+  }
+
+  function moveSnake(newHead, willEat) {
+    snake.unshift(newHead);
+    if (willEat) {
+      score += 10;
+      foodEatenCount++;
+      sfxEat();
+      interval = Math.max(MIN_INTERVAL, BASE_INTERVAL - foodEatenCount * SPEED_STEP);
+      restartLoop();
+      spawnFood();
+    } else {
+      snake.pop();
+    }
+    updateDisplay();
+    draw();
+  }
+
+  // ── 0.3秒容错机制 ──
+  function enterGrace(newHead) {
+    if (inGrace) return;
+    inGrace = true;
+    // 暂停游戏循环
+    if (gameLoop) { clearInterval(gameLoop); gameLoop = null; }
+
+    graceTimer = setTimeout(() => {
+      // 300ms 后仍未改变方向 → 游戏结束
+      inGrace = false;
+      graceTimer = null;
+      endGame();
+    }, 300);
+  }
+
+  function cancelGrace() {
+    if (!inGrace) return;
+    inGrace = false;
+    if (graceTimer) { clearTimeout(graceTimer); graceTimer = null; }
+    // 重新验证：当前方向是否安全
+    const head = snake[0];
+    const newHead = {
+      x: head.x + direction.x,
+      y: head.y + direction.y,
+    };
+    if (isCollision(newHead)) {
+      // 还是碰撞，重新进入容错
+      enterGrace(newHead);
+      return;
+    }
+    // 安全！恢复游戏
+    gameLoop = setInterval(tick, getTickInterval());
+  }
+
+  function isCollision(newHead) {
+    if (newHead.x < 0 || newHead.x >= GRID_COLS ||
+        newHead.y < 0 || newHead.y >= GRID_ROWS) return true;
+    for (let seg of snake) {
+      if (seg.x === newHead.x && seg.y === newHead.y) return true;
+    }
+    return false;
+  }
+
+  function getTickInterval() {
+    return Math.floor(interval / speedMultiplier);
+  }
+
+  function restartLoop() {
+    if (gameLoop) clearInterval(gameLoop);
+    if (gameRunning && !gamePaused) {
+      gameLoop = setInterval(tick, getTickInterval());
+    }
+  }
+
+  // ── 结束游戏 ──
+  function endGame() {
+    // 清理容错状态
+    inGrace = false;
+    if (graceTimer) { clearTimeout(graceTimer); graceTimer = null; }
+    gameOver = true;
+    gameRunning = false;
+    gamePaused = false;
+    clearInterval(gameLoop);
+    gameLoop = null;
+    sfxDie();
+
+    if (score > highScore) {
+      highScore = score;
+      saveHighScore(highScore);
+    }
+
+    gameOverOverlay.querySelector('.title').textContent = '游戏结束';
+    finalScoreEl.textContent = '得分: ' + score;
+    gameOverOverlay.classList.add('active');
+    updateDisplay();
+    draw();
+  }
+
+  // ── 开始游戏 ──
+  function startGame() {
+    if (gameRunning) return;
+    // 清理容错状态
+    inGrace = false;
+    if (graceTimer) { clearTimeout(graceTimer); graceTimer = null; }
+    initAudio();
+    // 如果已经初始化过且蛇没动过，复用当前状态
+    if (!gameOver && snake.length > 0) {
+      // 从待开始状态启动
+      gameRunning = true;
+      gameOver = false;
+      gameOverOverlay.classList.remove('active');
+      sfxStart();
+      gameLoop = setInterval(tick, getTickInterval());
+      updateDisplay();
+      draw();
+    } else {
+      initGame();
+      gameRunning = true;
+      gameOver = false;
+      gameOverOverlay.classList.remove('active');
+      sfxStart();
+      gameLoop = setInterval(tick, getTickInterval());
+      updateDisplay();
+      draw();
+    }
+  }
+
+  // ── 暂停/继续 ──
+  function togglePause() {
+    if (!gameRunning || gameOver) return;
+    gamePaused = !gamePaused;
+    if (gamePaused) {
+      clearInterval(gameLoop);
+      gameLoop = null;
+      // 画暂停提示
+      draw();
+      drawPauseOverlay();
+    } else {
+      gameLoop = setInterval(tick, getTickInterval());
+      draw();
+    }
+  }
+
+  function drawPauseOverlay() {
+    const size = canvas.width;
+    ctx.fillStyle = 'rgba(48, 98, 48, 0.5)';
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#9bbc0f';
+    ctx.font = `bold ${size * 0.08}px "Courier New", monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('暂停', size / 2, size / 2);
+    ctx.textAlign = 'start';
+  }
+
+  // ── 改变方向 ──
+  function changeDirection(newDir) {
+    // 游戏没运行？那就启动它
+    if (!gameRunning) {
+      if (gameOver) {
+        startGame();
+        return;
+      }
+      startGame();
+      // startGame后 gameRunning 为 true，继续处理方向
+    }
+    if (gamePaused) return;
+
+    // 容错期内换方向 → 尝试取消游戏结束
+    if (inGrace) {
+      // 防止反向
+      if (direction.x + newDir.x === 0 && direction.y + newDir.y === 0) return;
+      direction = { ...newDir };
+      nextDirection = { ...newDir };
+      cancelGrace();
+      return;
+    }
+
+    // 防止反向（不能掉头）
+    if (direction.x + newDir.x === 0 && direction.y + newDir.y === 0) return;
+    // 如果已经有一个pending的方向改变，且新方向和当前direction也反向，也拒绝
+    if (nextDirection.x + newDir.x === 0 && nextDirection.y + newDir.y === 0) return;
+    nextDirection = { ...newDir };
+    sfxTurn();
+  }
+
+  // ── 更新显示 ──
+  function updateDisplay() {
+    scoreDisplay.textContent = '分数:' + score;
+    highScoreDisplay.textContent = '最高:' + highScore;
+  }
+
+  // ── 绘制 ──
+  function draw() {
+    const w = canvas.width;
+    const h = canvas.height;
+    const gridW = GRID_COLS * cellSize;
+    const gridH = GRID_ROWS * cellSize;
+    const offsetX = Math.floor((w - gridW) / 2);
+
+    ctx.clearRect(0, 0, w, h);
+
+    // 背景（Nokia绿色）
+    ctx.fillStyle = '#9bbc0f';
+    ctx.fillRect(0, 0, w, h);
+
+    // ── 墙体：明显的深色边框 ──
+    const wallThick = cellSize * 0.6;
+    // 上墙
+    ctx.fillStyle = '#1a3a1a';
+    ctx.fillRect(offsetX - wallThick, -wallThick, gridW + wallThick * 2, wallThick);
+    // 下墙
+    ctx.fillRect(offsetX - wallThick, gridH, gridW + wallThick * 2, wallThick);
+    // 左墙
+    ctx.fillRect(offsetX - wallThick, -wallThick, wallThick, gridH + wallThick * 2);
+    // 右墙
+    ctx.fillRect(offsetX + gridW, -wallThick, wallThick, gridH + wallThick * 2);
+
+    // 墙体高光线（内部，Nokia风格）
+    ctx.strokeStyle = '#306230';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(offsetX, 0, gridW, gridH);
+    ctx.strokeStyle = '#0a2a0a';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(offsetX - wallThick, -wallThick, gridW + wallThick * 2, gridH + wallThick * 2);
+
+    // 网格线（淡淡的）
+    ctx.strokeStyle = 'rgba(48, 98, 48, 0.12)';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i <= GRID_COLS; i++) {
+      const x = offsetX + i * cellSize;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, gridH);
+      ctx.stroke();
+    }
+    for (let i = 0; i <= GRID_ROWS; i++) {
+      const y = i * cellSize;
+      ctx.beginPath();
+      ctx.moveTo(offsetX, y);
+      ctx.lineTo(offsetX + gridW, y);
+      ctx.stroke();
+    }
+
+    // 绘制食物
+    drawFood(offsetX);
+
+    // 绘制蛇
+    drawSnake(offsetX);
+
+    // 如果游戏结束，绘制死亡效果
+    if (gameOver && snake.length > 0) {
+      ctx.fillStyle = 'rgba(48, 98, 48, 0.3)';
+      ctx.fillRect(0, 0, w, h);
+    }
+  }
+
+  function drawFood(offsetX) {
+    const fx = offsetX + food.x * cellSize;
+    const fy = food.y * cellSize;
+    const pad = cellSize * 0.15;
+    const r = cellSize * 0.1;
+
+    // 食物外发光
+    ctx.fillStyle = '#306230';
+    ctx.beginPath();
+    ctx.roundRect(fx - pad/2, fy - pad/2, cellSize + pad, cellSize + pad, r + pad/2);
+    ctx.fill();
+
+    // 食物主体
+    ctx.fillStyle = '#1a4a1a';
+    ctx.beginPath();
+    ctx.roundRect(fx + pad/2, fy + pad/2, cellSize - pad, cellSize - pad, r);
+    ctx.fill();
+
+    // 高光点
+    ctx.fillStyle = '#3a7a3a';
+    ctx.beginPath();
+    ctx.arc(fx + cellSize * 0.35, fy + cellSize * 0.35, cellSize * 0.12, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawSnake(offsetX) {
+    if (snake.length === 0) return;
+
+    snake.forEach((seg, i) => {
+      const sx = offsetX + seg.x * cellSize;
+      const sy = seg.y * cellSize;
+      const pad = cellSize * 0.08;
+
+      if (i === 0) {
+        // 头部 - 深色
+        ctx.fillStyle = '#1a3a1a';
+        ctx.beginPath();
+        ctx.roundRect(sx + pad, sy + pad, cellSize - pad*2, cellSize - pad*2, cellSize * 0.2);
+        ctx.fill();
+
+        // 眼睛
+        const eyeSize = cellSize * 0.18;
+        ctx.fillStyle = '#9bbc0f';
+        let eye1x, eye1y, eye2x, eye2y;
+        const c = cellSize / 2;
+        switch (true) {
+          case direction.x === 1:  // 向右
+            eye1x = sx + cellSize * 0.65; eye1y = sy + cellSize * 0.25;
+            eye2x = sx + cellSize * 0.65; eye2y = sy + cellSize * 0.65;
+            break;
+          case direction.x === -1: // 向左
+            eye1x = sx + cellSize * 0.35; eye1y = sy + cellSize * 0.25;
+            eye2x = sx + cellSize * 0.35; eye2y = sy + cellSize * 0.65;
+            break;
+          case direction.y === -1: // 向上
+            eye1x = sx + cellSize * 0.25; eye1y = sy + cellSize * 0.35;
+            eye2x = sx + cellSize * 0.65; eye2y = sy + cellSize * 0.35;
+            break;
+          case direction.y === 1:  // 向下
+            eye1x = sx + cellSize * 0.25; eye1y = sy + cellSize * 0.65;
+            eye2x = sx + cellSize * 0.65; eye2y = sy + cellSize * 0.65;
+            break;
+        }
+        ctx.beginPath();
+        ctx.arc(eye1x, eye1y, eyeSize, 0, Math.PI*2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(eye2x, eye2y, eyeSize, 0, Math.PI*2);
+        ctx.fill();
+
+        // 瞳孔
+        ctx.fillStyle = '#000';
+        ctx.beginPath();
+        ctx.arc(eye1x, eye1y, eyeSize * 0.5, 0, Math.PI*2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(eye2x, eye2y, eyeSize * 0.5, 0, Math.PI*2);
+        ctx.fill();
+
+      } else {
+        // 身体 - 渐变深度
+        const t = i / snake.length;
+        const r = Math.floor(0x1a + t * 0x20).toString(16).padStart(2, '0');
+        const g = Math.floor(0x3a + t * 0x40).toString(16).padStart(2, '0');
+        const b = Math.floor(0x1a + t * 0x10).toString(16).padStart(2, '0');
+        ctx.fillStyle = `#${r}${g}${b}`;
+
+        ctx.beginPath();
+        ctx.roundRect(sx + pad, sy + pad, cellSize - pad*2, cellSize - pad*2, cellSize * 0.15);
+        ctx.fill();
+
+        // 身体纹理
+        ctx.fillStyle = `rgba(155, 188, 15, ${0.15 - t * 0.1})`;
+        ctx.beginPath();
+        ctx.roundRect(sx + pad + 1, sy + pad + 1, cellSize - pad*2 - 2, cellSize*0.3, cellSize * 0.1);
+        ctx.fill();
+      }
+    });
+  }
+
+  // ── 触摸滑动支持 ──
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchHandled = false;
+
+  canvas.addEventListener('touchstart', function(e) {
+    // 游戏没运行就启动
+    if (!gameRunning || gameOver) {
+      e.preventDefault();
+      initAudio();
+      startGame();
+      return;
+    }
+    if (gamePaused) {
+      e.preventDefault();
+      togglePause();
+      return;
+    }
+    e.preventDefault();
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchHandled = false;
+    initAudio();
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', function(e) {
+    if (!gameRunning || gamePaused || gameOver || touchHandled) return;
+    e.preventDefault();
+
+    const dx = e.touches[0].clientX - touchStartX;
+    const dy = e.touches[0].clientY - touchStartY;
+    const threshold = 20;
+
+    if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
+
+    touchHandled = true;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      changeDirection(dx > 0 ? DIR.RIGHT : DIR.LEFT);
+    } else {
+      changeDirection(dy > 0 ? DIR.DOWN : DIR.UP);
+    }
+  }, { passive: false });
+
+  // ── 键盘控制 ──
+  document.addEventListener('keydown', function(e) {
+    if (e.key === ' ' || e.code === 'Space') {
+      e.preventDefault();
+      if (gameOver) {
+        startGame();
+      } else if (!gameRunning) {
+        startGame();
+      } else {
+        togglePause();
+      }
+      return;
+    }
+
+    // 方向键可以启动游戏
+    if (gamePaused) return;
+
+    switch (e.key) {
+      case 'ArrowUp':    case 'w': case 'W': e.preventDefault(); changeDirection(DIR.UP);    break;
+      case 'ArrowDown':  case 's': case 'S': e.preventDefault(); changeDirection(DIR.DOWN);  break;
+      case 'ArrowLeft':  case 'a': case 'A': e.preventDefault(); changeDirection(DIR.LEFT);  break;
+      case 'ArrowRight': case 'd': case 'D': e.preventDefault(); changeDirection(DIR.RIGHT); break;
+      case 'p': case 'P': e.preventDefault(); togglePause(); break;
+    }
+  });
+
+  // ── 长按加速逻辑 ──
+  function startLongPress(newDir) {
+    clearLongPress();
+    longPressTimer = setTimeout(() => {
+      speedMultiplier = 2;
+      restartLoop();
+    }, 1000);
+    changeDirection(newDir);
+  }
+
+  function clearLongPress() {
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+    if (speedMultiplier !== 1) {
+      speedMultiplier = 1;
+      restartLoop();
+    }
+  }
+
+  // ── 按钮事件（带长按加速） ──
+  function bindDpadButton(id, dir) {
+    const btn = document.getElementById(id);
+    btn.addEventListener('pointerdown', function(e) {
+      e.preventDefault();
+      initAudio();
+      startLongPress(dir);
+    });
+    btn.addEventListener('pointerup', function(e) {
+      e.preventDefault();
+      clearLongPress();
+    });
+    btn.addEventListener('pointerleave', function(e) {
+      e.preventDefault();
+      clearLongPress();
+    });
+    btn.addEventListener('pointercancel', function(e) {
+      clearLongPress();
+    });
+  }
+
+  bindDpadButton('btnUp', DIR.UP);
+  bindDpadButton('btnDown', DIR.DOWN);
+  bindDpadButton('btnLeft', DIR.LEFT);
+  bindDpadButton('btnRight', DIR.RIGHT);
+
+  document.getElementById('btnPause').addEventListener('pointerdown', function(e) {
+    e.preventDefault(); initAudio(); togglePause();
+  });
+  document.getElementById('btnNew').addEventListener('pointerdown', function(e) {
+    e.preventDefault(); initAudio();
+    clearInterval(gameLoop);
+    gameLoop = null;
+    gameRunning = false;
+    initGame();
+    updateDisplay();
+    draw();
+  });
+
+  document.getElementById('restartBtn').addEventListener('pointerdown', function(e) {
+    e.preventDefault();
+    startGame();
+  });
+
+  // ── 窗口大小变化 ──
+  window.addEventListener('resize', function() {
+    resizeCanvas();
+    draw();
+  });
+
+  // ── 阻止双击缩放 ──
+  document.addEventListener('dblclick', function(e) {
+    if (e.target.closest('.dpad') || e.target.closest('canvas') || e.target.closest('button')) {
+      e.preventDefault();
+    }
+  });
+
+  // ── 防止按钮的触摸事件导致双击缩放 ──
+  document.body.addEventListener('touchstart', function(e) {
+    // 只阻止按钮的双击缩放，不拦截canvas（canvas有自己的touch处理）
+    if (e.target.closest('button')) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  // ── 启动 ──
+  function boot() {
+    highScore = loadHighScore();
+    // 等布局完成后再计算 canvas 大小
+    requestAnimationFrame(() => {
+      resizeCanvas();
+      initGame();
+      updateDisplay();
+      draw();
+      drawStartScreen();
+    });
+  }
+
+  function drawStartScreen() {
+    const size = canvas.width;
+    // 全透明背景，白色文字
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold ${size * 0.06}px "Courier New", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('点击任意按钮开始', size / 2, size / 2);
+    ctx.textAlign = 'start';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  // 点击画布开始
+  canvas.addEventListener('click', function() {
+    if (!gameRunning && !gameOver) {
+      startGame();
+    } else if (gameOver) {
+      startGame();
+    }
+  });
+
+  boot();
+
+  // 注册 Service Worker（离线支持）
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+  }
+})();
+</script>
+</body>
+</html>
